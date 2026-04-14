@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game of Thrones RPG</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    color: #c8a951;
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  #game-container {
+    max-width: 780px;
+    width: 100%;
+  }
+
+  #title-block {
+    text-align: center;
+    padding: 30px 0 20px;
+    border-bottom: 1px solid #4a3010;
+    margin-bottom: 24px;
+  }
+
+  #title-block h1 {
+    font-size: clamp(1.4rem, 5vw, 2.4rem);
+    color: #e8c060;
+    text-shadow: 0 0 18px #c8a951, 0 0 36px #8b5e1a;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  #title-block p {
+    margin-top: 8px;
+    color: #8b6a2a;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+  }
+
+  #stats-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border: 1px solid #3a2408;
+    background: #060300;
+    margin-bottom: 20px;
+    font-size: 0.82rem;
+  }
+
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-label { color: #6a4a18; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-val   { color: #e8c060; font-weight: bold; min-width: 28px; text-align: right; }
+
+  #house-display {
+    margin-left: auto;
+    color: #c84040;
+    font-size: 0.82rem;
+    letter-spacing: 1px;
+  }
+
+  #story-box {
+    border: 1px solid #3a2408;
+    background: #040200;
+    padding: 22px 24px;
+    min-height: 200px;
+    margin-bottom: 20px;
+    line-height: 1.75;
+    font-size: 0.92rem;
+    color: #c8a951;
+    cursor: pointer;
+  }
+
+  #story-text { white-space: pre-wrap; }
+
+  #cursor {
+    display: inline-block;
+    width: 9px;
+    height: 1em;
+    background: #c8a951;
+    vertical-align: text-bottom;
+    animation: blink 0.85s step-end infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  #choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .choice-btn {
+    background: #0a0600;
+    border: 1px solid #5a3a12;
+    color: #c8a951;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.88rem;
+    padding: 12px 18px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    line-height: 1.5;
+  }
+
+  .choice-btn:hover, .choice-btn:focus {
+    background: #1a0e00;
+    border-color: #c8a951;
+    color: #ffe090;
+    outline: none;
+  }
+
+  #house-select {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .house-btn {
+    background: #060300;
+    border: 1px solid #4a2a08;
+    color: #c8a951;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.82rem;
+    padding: 16px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+    line-height: 1.6;
+  }
+
+  .house-btn .house-name  { font-size: 1rem; color: #e8c060; display: block; margin-bottom: 4px; }
+  .house-btn .house-words { font-size: 0.72rem; color: #7a5a20; display: block; margin-bottom: 6px; font-style: italic; }
+  .house-btn .house-sigil { font-size: 1.6rem; display: block; margin-bottom: 6px; }
+
+  .house-btn:hover, .house-btn:focus {
+    background: #140a00;
+    border-color: #c8a951;
+    outline: none;
+  }
+
+  #log-section {
+    border-top: 1px solid #2a1a04;
+    padding-top: 14px;
+    margin-top: 10px;
+  }
+
+  #log-title { color: #5a3a12; font-size: 0.72rem; letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase; }
+
+  #log-list {
+    list-style: none;
+    font-size: 0.76rem;
+    color: #6a4a18;
+    max-height: 110px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+
+  #log-list li::before { content: '> '; color: #3a2008; }
+
+  #play-again {
+    display: none;
+    margin: 10px auto 0;
+    background: #0a0400;
+    border: 1px solid #c8a951;
+    color: #e8c060;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.9rem;
+    padding: 12px 32px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: background 0.15s;
+  }
+
+  #play-again:hover { background: #1e1000; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #060300; }
+  ::-webkit-scrollbar-thumb { background: #3a2008; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="game-container">
+
+  <div id="title-block">
+    <h1>&#9876; GAME OF THRONES &#9876;</h1>
+    <p>A Song of Ice &amp; Fire &mdash; Text RPG &mdash; The Iron Throne Awaits</p>
+  </div>
+
+  <div id="stats-bar" style="display:none">
+    <div class="stat"><span class="stat-label">Gold</span><span class="stat-val" id="stat-gold">0</span></div>
+    <div class="stat"><span class="stat-label">Honor</span><span class="stat-val" id="stat-honor">0</span></div>
+    <div class="stat"><span class="stat-label">Influence</span><span class="stat-val" id="stat-inf">0</span></div>
+    <div id="house-display"></div>
+  </div>
+
+  <div id="story-box">
+    <span id="story-text"></span><span id="cursor"></span>
+  </div>
+
+  <div id="house-select">
+    <button class="house-btn" onclick="chooseHouse('Stark')">
+      <span class="house-sigil">&#10052;</span>
+      <span class="house-name">HOUSE STARK</span>
+      <span class="house-words">"Winter is Coming"</span>
+      Start: Honor +4, Gold +1, Influence +2
+    </button>
+    <button class="house-btn" onclick="chooseHouse('Lannister')">
+      <span class="house-sigil">&#129409;</span>
+      <span class="house-name">HOUSE LANNISTER</span>
+      <span class="house-words">"Hear Me Roar"</span>
+      Start: Honor +1, Gold +5, Influence +3
+    </button>
+    <button class="house-btn" onclick="chooseHouse('Targaryen')">
+      <span class="house-sigil">&#128009;</span>
+      <span class="house-name">HOUSE TARGARYEN</span>
+      <span class="house-words">"Fire and Blood"</span>
+      Start: Honor +2, Gold +2, Influence +4
+    </button>
+    <button class="house-btn" onclick="chooseHouse('Baratheon')">
+      <span class="house-sigil">&#129433;</span>
+      <span class="house-name">HOUSE BARATHEON</span>
+      <span class="house-words">"Ours is the Fury"</span>
+      Start: Honor +3, Gold +3, Influence +2
+    </button>
+  </div>
+
+  <div id="choices"></div>
+
+  <button id="play-again" onclick="resetGame()">Play Again</button>
+
+  <div id="log-section" style="display:none">
+    <div id="log-title">Raven Log</div>
+    <ul id="log-list"></ul>
+  </div>
+
+</div>
+
+<script>
+// State
+let state = {};
+let typeTimer = null;
+
+function resetState() {
+  state = { gold: 0, honor: 0, influence: 0, house: '', node: 'intro', log: [], typing: false };
+}
+
+const HOUSES = {
+  Stark:      { gold: 1, honor: 4, influence: 2, color: '#a0b8d8' },
+  Lannister:  { gold: 5, honor: 1, influence: 3, color: '#e8c060' },
+  Targaryen:  { gold: 2, honor: 2, influence: 4, color: '#c84040' },
+  Baratheon:  { gold: 3, honor: 3, influence: 2, color: '#88a848' },
+};
+
+const NODES = {
+
+  intro: {
+    text: () => `The ravens have been restless all week.\n\nKing's Landing hums with whispered treachery. The Small Council meets at dawn, and every lord in the Red Keep knows that someone in that chamber will not live to see the harvest moon.\n\nYou are Lord ${state.house}, freshly arrived from your ancestral seat, summoned by a cryptic message bearing the royal seal — yet the Hand who sent it was found dead in his chambers before you crossed the Kingsroad.\n\nA gold dragon waits on your pillow. Beneath it, a note in a hand you do not recognise:\n\n  "Trust no one. The throne is listening."\n\nChoose your path, my lord. Winter, gold, fire, or fury — it matters not. In King's Landing, they all taste the same.`,
+    choices: [
+      { text: 'Attend the Small Council meeting at dawn and observe who speaks too carefully.',
+        next: 'council', gold: 0, honor: 1, influence: 0 },
+      { text: 'Spend the gold dragon hiring a spy in the kitchens — information is power.',
+        next: 'spy', gold: -1, honor: 0, influence: 1 },
+      { text: 'Send your own raven to your bannermen, rallying forces outside the city walls.',
+        next: 'raven', gold: 0, honor: 1, influence: 2 },
+    ],
+  },
+
+  council: {
+    text: () => `The Small Council chamber is cold despite the summer heat. Seven lords sit around a table of Myrish oak, and every one of them is sweating.\n\nLord Varys — the Spider — watches you arrive with those violet eyes that seem to count your heartbeats. Littlefinger, Master of Coin, smiles at you the way a cat smiles at a mouse it has not yet decided to eat.\n\n"Welcome, Lord ${state.house}," purrs Varys. "We were just discussing the matter of the missing treasury accounts. Fifty thousand gold dragons, unaccounted for. Someone has been... creative."\n\nLittlefinger's smile does not waver. He is either innocent or the best liar in the Seven Kingdoms. You suspect the latter.\n\nA raven arrives mid-session, interrupting the Master of Laws. The scroll is sealed with black wax — the colour of death notices. Varys takes it before anyone else can reach it, reads it, and slides it into his sleeve.\n\nNo one mentions it. No one dares.`,
+    choices: [
+      { text: 'After the session, corner Varys privately and demand to know what was in that raven.',
+        next: 'varys_confront', gold: 0, honor: 0, influence: 1 },
+      { text: "Approach Littlefinger with an offer: your silence about the treasury in exchange for an alliance.",
+        next: 'lf_alliance', gold: 2, honor: -2, influence: 1 },
+      { text: "Report what you observed directly to the King's Guard captain — let justice run its course.",
+        next: 'justice', gold: 0, honor: 2, influence: -1 },
+    ],
+  },
+
+  spy: {
+    text: () => `The kitchen maid — her name is Mira, though that is almost certainly not her name — proves worth every copper of the gold dragon.\n\nBy nightfall you know three things:\n\nFirst: the Queen's handmaidens have been receiving letters with no House seal — blank wax, pressed with a thumb.\n\nSecond: a Maester who arrived with the Citadel's delegation has been seen entering the dungeons after midnight.\n\nThird: someone has been poisoning the pigeons. The birds that carry outgoing ravens are dying one by one. Your messages out of the city will not survive the week.\n\nMira delivers this intelligence and then looks at you with flat, professional eyes.\n\n"There is more," she says. "But it will cost another dragon. And my lord should know — I sell to more than one buyer."`,
+    choices: [
+      { text: 'Pay Mira the second dragon for the rest of the intelligence.',
+        next: 'buy_intel', gold: -2, honor: 0, influence: 2 },
+      { text: 'Refuse to be leveraged — dismiss Mira and investigate the Maester yourself.',
+        next: 'maester', gold: 0, honor: 1, influence: 0 },
+      { text: 'Have Mira followed and see who else she reports to — turn her into a double agent.',
+        next: 'double_agent', gold: -1, honor: -1, influence: 3 },
+    ],
+  },
+
+  raven: {
+    text: () => `Your raven makes it three miles before a bolt from a scorpion crossbow takes it from the sky over the Blackwater.\n\nThey were watching the rookery.\n\nYour bannermen will not be coming.\n\nBut the attempt was not entirely wasted. The crossbowman — a sellsword wearing no livery — was captured by the City Watch before he could vanish into Flea Bottom. Ser Janos Slynt, Commander of the Watch, delivers this news himself, arriving at your chambers with a gift: the sellsword's purse, containing a promissory note from a moneylender in Lys.\n\nLys. The Free Cities. Someone with international reach.\n\nSlynt smiles the smile of a man who wants something. "This information cost my men considerable risk, my lord. I trust House ${state.house} rewards loyalty."`,
+    choices: [
+      { text: 'Bribe Slynt generously and make him an ally within the City Watch.',
+        next: 'bribe_slynt', gold: -2, honor: -1, influence: 2 },
+      { text: "Refuse to pay a man for doing his duty — he is the King's servant, not yours.",
+        next: 'refuse_slynt', gold: 0, honor: 2, influence: -1 },
+      { text: 'Offer Slynt something better than gold: a lordship, contingent on your success.',
+        next: 'promise_slynt', gold: 0, honor: -1, influence: 3 },
+    ],
+  },
+
+  varys_confront: {
+    text: () => `Varys receives you in his chambers — a room that smells of roses and has no sharp corners. He is expecting you.\n\n"The raven," he says before you speak, "contained word of a fleet. Forty warships, flying no banner, sitting in the Narrow Sea. Someone is waiting for an invitation — or a signal."\n\nHe offers you wine. You do not drink it.\n\n"I tell you this freely, Lord ${state.house}, because I serve the realm, not any particular lord — and because the realm needs someone on the Small Council who is not entirely compromised." He pauses. "Yet."\n\nThere is an offer buried in that pause. Varys is asking you to become his agent. His ally. His instrument. The Spider's web has room for one more strand.\n\nOr you could walk away, knowing what you know, and use it yourself.`,
+    choices: [
+      { text: "Accept Varys's implicit alliance — the realm's spymaster as your secret partner.",
+        next: 'crisis', gold: 0, honor: 0, influence: 3 },
+      { text: 'Decline, but share the fleet intelligence with the King personally — bypass the council entirely.',
+        next: 'crisis', gold: 0, honor: 2, influence: 1 },
+    ],
+  },
+
+  lf_alliance: {
+    text: () => `Littlefinger's brothel near the Street of Silk is not where you expected to conduct statecraft, yet here you are.\n\n"Fifty thousand dragons," he muses, refilling your cup with Arbor Gold. "Gone to fund something magnificent, I assure you. The question is whether you want a share of the magnificent thing, or whether you'd prefer to throw that opportunity away in the name of honour."\n\nHis eyes are older than his face. Much older.\n\n"House ${state.house} has potential. I can move gold to your accounts from seventeen shell arrangements in Essos. No one will trace it. In return, when the moment comes — and it will come, my lord, it always does — you vote my way on the Small Council."\n\nYou will not learn what 'the moment' is until it arrives. That is the trap. That is also the offer.`,
+    choices: [
+      { text: "Agree to Littlefinger's terms. Power without principle still wins wars.",
+        next: 'crisis', gold: 3, honor: -2, influence: 2 },
+      { text: 'Walk away. A man who sells you once will sell you twice.',
+        next: 'crisis', gold: 0, honor: 1, influence: 0 },
+    ],
+  },
+
+  justice: {
+    text: () => `Ser Barristan Selmy receives your report with the gravity it deserves. The Lord Commander of the Kingsguard is one of the few men in the Red Keep who has not been purchased.\n\n"If what you say is true," he says, "there will be a reckoning." His hand rests on his sword hilt — not a threat, simply habit. "You understand, Lord ${state.house}, that reckonings in this city tend to splash onto whoever stands nearest."\n\nBy the following morning, Littlefinger has been summoned before the King. By afternoon, you discover that Varys testified on Littlefinger's behalf — producing documents you did not know existed, exonerating him completely.\n\nBy evening, a letter arrives at your chambers: no signature, no seal. Three words in a cultured hand:\n\n  "Next time: you."`,
+    choices: [
+      { text: 'Take the threat seriously — accelerate your plans before they move against you.',
+        next: 'crisis', gold: 0, honor: 1, influence: 1 },
+      { text: 'Hold your ground. You did the right thing; let them make the next move.',
+        next: 'crisis', gold: 0, honor: 2, influence: -1 },
+    ],
+  },
+
+  buy_intel: {
+    text: () => `Mira's second piece of intelligence is worth more than two gold dragons.\n\nThe blank-sealed letters to the Queen's handmaidens are from the Queen's brother. The content: a timetable. Positions of the City Watch, rotation of the Kingsguard, the King's hunting schedule for the next fortnight.\n\nSomeone is planning an assassination. Not a coup — a murder dressed up as an accident.\n\nMira slides a final item across the table: a vial of dark liquid, no larger than a finger. "Found in the Maester's chambers. He does not know it's missing yet. The Citadel calls it 'Widow's Tears.' One drop in wine. Heart simply stops."\n\nYou are now holding the most dangerous object in King's Landing.`,
+    choices: [
+      { text: 'Bring the poison to the King — expose the plot and claim the credit.',
+        next: 'crisis', gold: 0, honor: 2, influence: 2 },
+      { text: 'Hold the poison as leverage — let the plotters wonder whether they have been discovered.',
+        next: 'crisis', gold: 2, honor: -2, influence: 2 },
+    ],
+  },
+
+  maester: {
+    text: () => `The Maester — Pycelle, ancient and apparently doddery — is more alert than he pretends.\n\nYou find him in the dungeons not conducting anything sinister, but paying a prisoner: a disgraced knight named Ser Dontos who, it turns out, has been feeding information to three separate factions simultaneously. He is, in the only way that matters, the most important man in the Red Keep's cells.\n\nPycelle sees you watching. He does not panic. He simply says, "My lord, I believe we should have a private conversation before you decide what to do with what you've seen."\n\nIn his chambers, over cups of genuine Myrish tea, he makes his case. Pycelle serves whoever holds power. He has served six kings. He will serve a seventh. He can serve House ${state.house}.`,
+    choices: [
+      { text: "Accept Pycelle's offer — a Maester with six kings' worth of secrets is invaluable.",
+        next: 'crisis', gold: 0, honor: -1, influence: 2 },
+      { text: 'Expose Pycelle\'s arrangement to the council — clean out the rot, whatever the cost.',
+        next: 'crisis', gold: 0, honor: 2, influence: 0 },
+    ],
+  },
+
+  double_agent: {
+    text: () => `Mira's second buyer is the Master of Whisperers himself.\n\nVarys greets this revelation with equanimity. He meets you — at your request — in a sept near the harbour, because neither of you trust enclosed rooms anymore.\n\n"You have been thorough," he admits. "Most lords take three months to find my ears. You found one in a day." He studies you the way a maester studies a curious insect. "What do you want, Lord ${state.house}? Genuinely."\n\nThe question lands like a stone in still water. What do you want? The throne? Justice? Your house's survival? In King's Landing, those three things point in different directions.\n\nYou answer honestly, because lying to Varys is merely practice at embarrassing yourself.`,
+    choices: [
+      { text: 'Tell him the truth: you want your house to survive whatever is coming.',
+        next: 'crisis', gold: 0, honor: 1, influence: 3 },
+      { text: 'Tell him you want the throne — lay it bare, see what he does with it.',
+        next: 'crisis', gold: 0, honor: 0, influence: 2 },
+    ],
+  },
+
+  bribe_slynt: {
+    text: () => `Gold speaks the only language Janos Slynt has ever been fluent in.\n\nThe Commander of the City Watch becomes, from that evening, your man in Flea Bottom. Three thousand gold cloaks. Eyes on every gate, every brothel, every dark corner of King's Landing.\n\nThe intelligence flows. And what it reveals is worse than you imagined.`,
+    choices: [{ text: 'Proceed to the reckoning.', next: 'crisis', gold: 0, honor: 0, influence: 0 }],
+  },
+
+  refuse_slynt: {
+    text: () => `Slynt's smile cracks. He takes his leave with cold formality, and you know you have made an enemy of the City Watch.\n\nBut word spreads through the keep that House ${state.house} cannot be bought. There are lords — not many, but some — who find that remarkable. Who find that admirable.\n\nThey will remember.`,
+    choices: [{ text: 'Proceed to the reckoning.', next: 'crisis', gold: 0, honor: 0, influence: 0 }],
+  },
+
+  promise_slynt: {
+    text: () => `A lordship. Slynt tastes the word and it changes his face entirely.\n\n"Harrenhal," he says, almost to himself. It is the greatest ruined castle in Westeros, cursed by some accounts, but a lordship nonetheless.\n\nYou neither confirm nor deny. You simply hold his gaze.\n\nHe is yours.`,
+    choices: [{ text: 'Proceed to the reckoning.', next: 'crisis', gold: 0, honor: 0, influence: 0 }],
+  },
+
+  crisis: {
+    text: () => `The crisis comes on a Tuesday.\n\nA king is dead — not the one you expected, and not in the way anyone predicted. Poison in the wedding cup, in full view of five hundred nobles. No one saw who did it. Everyone saw everyone else.\n\nKing's Landing fractures. The Small Council scatters to their chambers to sharpen their knives and count their allies.\n\nYou have twelve hours before this city tears itself apart. The Throne is, for the first time in a generation, genuinely, terrifyingly empty.\n\nYour stats:\nGold: ${state.gold} | Honor: ${state.honor} | Influence: ${state.influence}\n\nChoose your play, Lord ${state.house}. This is the moment that defines your house for a thousand years.`,
+    choices: () => {
+      const c = [];
+      if (state.influence >= 7) {
+        c.push({ text: '[INFLUENCE >= 7] Call your allies to the Throne Room — make your bid for the Iron Throne in open council.',
+          next: 'end_throne', gold: 0, honor: 0, influence: 0 });
+      }
+      if (state.honor >= 7) {
+        c.push({ text: '[HONOR >= 7] Champion a lawful succession — rally the honourable lords behind the rightful heir, even if it costs you the Throne.',
+          next: 'end_honour', gold: 0, honor: 0, influence: 0 });
+      }
+      if (state.gold >= 6) {
+        c.push({ text: '[GOLD >= 6] Buy your way out — hire the Golden Company, sail for Essos, and rebuild in exile.',
+          next: 'end_exile', gold: 0, honor: 0, influence: 0 });
+      }
+      c.push({ text: 'Burn it all down. If you cannot have the Throne, no one will.',
+        next: 'end_burn', gold: 0, honor: 0, influence: 0 });
+      c.push({ text: 'Flee quietly into the night — survival is its own kind of victory.',
+        next: 'end_survive', gold: 0, honor: 0, influence: 0 });
+      return c;
+    },
+  },
+
+  end_throne: {
+    ending: true,
+    text: () => `The Great Hall falls silent as you enter.\n\nEvery lord, every lady, every knight whose name appears in the chronicles — they are here. They watch you walk the length of that hall with the steady stride of someone who has already decided.\n\nYou mount the steps.\n\nThe Iron Throne is everything the stories promised: cruel, twisted, covered in the blades of a thousand defeated swords. It cuts your palm as you sit. You bleed onto the armrest.\n\nLet it.\n\nBelow you, one by one, the great lords of Westeros take a knee. Varys catches your eye and inclines his head with something that might — in the right light — be genuine respect.\n\nHouse ${state.house} sits the Iron Throne.\n\nWinter is here. Gold holds the realm. Fire and blood forged the moment. Fury carried you to the seat.\n\nNow comes the hardest part: keeping it.\n\n\n*** THE END ***\n\n[ ENDING: CLAIMED THE IRON THRONE ]\nFinal Stats — Gold: ${state.gold} | Honor: ${state.honor} | Influence: ${state.influence}`,
+  },
+
+  end_honour: {
+    ending: true,
+    text: () => `You name the rightful heir — a child of seven, with no allies, no army, and no chance.\n\nThe court listens. A few wept, those who still remember what Westeros was before it forgot itself.\n\nLittlefinger's man kills you in the corridor outside the Small Council chamber. It is very quick. You do not suffer.\n\nBut the songs remember. For a hundred years, they sing of Lord ${state.house} who named truth in the den of lies, who chose justice over survival, who died on the right side of history.\n\nThe child never sits the throne — another takes it — but your bannermen become the backbone of every just cause for a generation.\n\nSome fires outlast the wood they burn.\n\n\n*** THE END ***\n\n[ ENDING: DIED WITH HONOUR ]\nFinal Stats — Gold: ${state.gold} | Honor: ${state.honor} | Influence: ${state.influence}`,
+  },
+
+  end_exile: {
+    ending: true,
+    text: () => `The Golden Company's galleys are fast and discreet.\n\nYou watch King's Landing recede at dawn — the Red Keep catching the first light, the city still sleeping, the ravens still circling the rookery towers. You wonder if Varys is watching from some window. You think he probably is.\n\nEssos is vast and old and full of people who find Westerosi lords and their intricate problems enormously interesting as long as the gold flows.\n\nYou spend three years building. Your household grows. Your reputation, untarnished by the catastrophe in King's Landing, becomes currency of its own.\n\nAnd then the ravens come from Westeros. The usurper who took the Throne is dead. The realm calls for a lord who was never part of the rot.\n\nYou fold the raven's scroll carefully. You pour a cup of Essosi wine.\n\nYou smile.\n\nThe ships will sail at first tide.\n\n\n*** THE END ***\n\n[ ENDING: EXILE AND RETURN ]\nFinal Stats — Gold: ${state.gold} | Honor: ${state.honor} | Influence: ${state.influence}`,
+  },
+
+  end_burn: {
+    ending: true,
+    text: () => `The Alchemists' Guild stores beneath the city have sat undisturbed for a century.\n\nWildfire — ten thousand clay jars of it, green and patient, packed under the foundations of the Sept, the guildhalls, the brothels, the banks.\n\nThe Mad King was not mad enough to use it. You are pragmatic enough.\n\nThe first explosion takes the Sept and half of Flea Bottom with it. The second takes the Street of Silk. By the third, the Red Keep is on fire from the inside, all those careful conspiracies burning with it.\n\nYou stand on a ship in the harbour and watch.\n\nVarys, Littlefinger, the Spider, the Coin, the Throne — all of it, burning green.\n\nYou have not won. You have not lost.\n\nYou have simply ended the game.\n\nHistorians will argue for centuries whether you were villain or instrument of a mercy. The people of King's Landing have a different word for what you are.\n\nThey call you the Ashen Lord.\n\nIt is not spoken kindly.\n\n\n*** THE END ***\n\n[ ENDING: BURNED IT ALL DOWN ]\nFinal Stats — Gold: ${state.gold} | Honor: ${state.honor} | Influence: ${state.influence}`,
+  },
+
+  end_survive: {
+    ending: true,
+    text: () => `You leave before dawn, through the servants' gate, wearing a wool cloak with no sigil.\n\nNo retinue. No banners. Just you and a bag of coin and the Kingsroad stretching north.\n\nBehind you, King's Landing erupts into civil war within a fortnight. Lords die. Families extinct themselves. The throne changes hands twice before the moon is out.\n\nYou are not there for any of it.\n\nYou cross the Neck in a fishing boat. You winter with a farm family who do not know your name. You teach their children to read. You plant crops in the spring.\n\nFive years pass. You are alive.\n\nIn King's Landing, they say that Lord ${state.house} simply vanished — consumed by the chaos like so many others. No one looks for you. You are not interesting enough to hunt when there are thrones to squabble over.\n\nOn quiet evenings, watching the sun set over fields that belong to no one important, you wonder if this counts as winning.\n\nMost days, you decide it does.\n\n\n*** THE END ***\n\n[ ENDING: SURVIVED THE GAME ]\nFinal Stats — Gold: ${state.gold} | Honor: ${state.honor} | Influence: ${state.influence}`,
+  },
+};
+
+// Engine
+
+function updateStats() {
+  document.getElementById('stat-gold').textContent   = state.gold;
+  document.getElementById('stat-honor').textContent  = state.honor;
+  document.getElementById('stat-inf').textContent    = state.influence;
+}
+
+function addLog(entry) {
+  state.log.push(entry);
+  const li = document.createElement('li');
+  li.textContent = entry;
+  const list = document.getElementById('log-list');
+  list.appendChild(li);
+  list.scrollTop = list.scrollHeight;
+}
+
+function showChoices(choices) {
+  const box = document.getElementById('choices');
+  box.innerHTML = '';
+  const list = typeof choices === 'function' ? choices() : choices;
+  list.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = ch.text;
+    btn.onclick = () => makeChoice(ch);
+    box.appendChild(btn);
+  });
+}
+
+function makeChoice(ch) {
+  state.gold      = Math.max(0, state.gold      + (ch.gold      || 0));
+  state.honor     = Math.max(0, state.honor     + (ch.honor     || 0));
+  state.influence = Math.max(0, state.influence + (ch.influence || 0));
+  updateStats();
+  const delta = [];
+  if (ch.gold)      delta.push('Gold '      + (ch.gold > 0 ? '+' : '') + ch.gold);
+  if (ch.honor)     delta.push('Honor '     + (ch.honor > 0 ? '+' : '') + ch.honor);
+  if (ch.influence) delta.push('Influence ' + (ch.influence > 0 ? '+' : '') + ch.influence);
+  if (delta.length) addLog(delta.join(', '));
+  goToNode(ch.next);
+}
+
+function goToNode(nodeId) {
+  state.node = nodeId;
+  const node = NODES[nodeId];
+  if (!node) return;
+  document.getElementById('choices').innerHTML = '';
+  document.getElementById('play-again').style.display = 'none';
+  const rawText = typeof node.text === 'function' ? node.text() : node.text;
+  typeText(rawText, () => {
+    if (node.ending) {
+      document.getElementById('play-again').style.display = 'block';
+    } else {
+      showChoices(node.choices);
+    }
+  });
+}
+
+function typeText(text, onDone) {
+  if (typeTimer) clearInterval(typeTimer);
+  state.typing = true;
+  const el = document.getElementById('story-text');
+  const cursor = document.getElementById('cursor');
+  el.textContent = '';
+  cursor.style.display = 'inline-block';
+  let i = 0;
+  const speed = 16;
+
+  typeTimer = setInterval(() => {
+    if (i < text.length) {
+      el.textContent += text[i++];
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    } else {
+      clearInterval(typeTimer);
+      typeTimer = null;
+      state.typing = false;
+      cursor.style.display = 'none';
+      if (onDone) onDone();
+    }
+  }, speed);
+
+  const skip = () => {
+    if (!state.typing) return;
+    clearInterval(typeTimer);
+    typeTimer = null;
+    state.typing = false;
+    el.textContent = text;
+    cursor.style.display = 'none';
+    document.getElementById('story-box').onclick = null;
+    if (onDone) onDone();
+  };
+  document.getElementById('story-box').onclick = skip;
+}
+
+function chooseHouse(house) {
+  const h = HOUSES[house];
+  state.house      = house;
+  state.gold       = h.gold;
+  state.honor      = h.honor;
+  state.influence  = h.influence;
+  document.getElementById('house-select').style.display = 'none';
+  document.getElementById('stats-bar').style.display    = 'flex';
+  document.getElementById('log-section').style.display  = 'block';
+  const hd = document.getElementById('house-display');
+  hd.textContent = 'House ' + house;
+  hd.style.color = h.color;
+  updateStats();
+  addLog('Pledged to House ' + house);
+  goToNode('intro');
+}
+
+function resetGame() {
+  resetState();
+  document.getElementById('house-select').style.display = 'grid';
+  document.getElementById('stats-bar').style.display    = 'none';
+  document.getElementById('log-section').style.display  = 'none';
+  document.getElementById('choices').innerHTML           = '';
+  document.getElementById('play-again').style.display   = 'none';
+  document.getElementById('story-text').textContent     = '';
+  document.getElementById('cursor').style.display       = 'inline-block';
+  document.getElementById('log-list').innerHTML          = '';
+  document.getElementById('house-display').textContent  = '';
+  typeText('The Iron Throne stands empty.\n\nChoose your House, my lord. Choose your fate.\n\n(Click the story text at any time to skip the typewriter effect.)', null);
+}
+
+resetState();
+resetGame();
+</script>
+</body>
+</html>
